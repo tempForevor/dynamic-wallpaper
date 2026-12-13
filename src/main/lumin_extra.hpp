@@ -16,7 +16,7 @@ namespace DynamicBg {
         public:
             bool has_cleaned = false;
             WinPerf::SampleTimer dis_timer;
-            WinPerf::SampleTimer::TickStamp interval = 200;
+            WinPerf::SampleTimer::TickStamp interval = 100;
             bool occluded = false;
             double frame_delay = 1.0;
             VideoDecoder::OpenGlHelper::SP_GLProgram shaderId{};

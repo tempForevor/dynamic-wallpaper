@@ -9,5 +9,8 @@
 >- nlohmann_json
 >- (Unused)raylib
 >- (Unused)raylib-media
+> ### Code References
+>- Opengl part of code is from a github repostory [VideoPlayer-BackendProcessing-OpenGL((author @feritiro))](https://github.com/feritiro/VideoPlayer-BackendProcessing-OpenGL/blob/master/main.cpp)
+>- Lumin part of code is from Lumin's exmaple.
 ### Creating dynamic wallpaper to color your desktop.
 ---

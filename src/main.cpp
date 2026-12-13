@@ -2,11 +2,14 @@
 
 #include "main/app.hpp"
 #include <fstream>
+#include <locale>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 
 int main(int argc, char **argv) {
-    std::cout << "hello world!" << std::endl;
+    std::clog << "Setting to the user preferred locale." << std::endl;
+    std::locale::global(std::locale(""));
+    std::cout << "Hello world!" << std::endl;
 
     std::fstream f{"./config.json"};
     nlohmann::json cfg;

@@ -120,7 +120,7 @@ namespace DynamicBg {
             occluded = true;
             // Why this is useful ??????
             // Idk.
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            std::this_thread::sleep_for(std::chrono::milliseconds(interval));
             glfwPollEvents();
             return;
         }
@@ -128,7 +128,7 @@ namespace DynamicBg {
         // This is useful to avoid unnecessary rendering when the user is not interacting with the desktop.
         if (lumin::IsDesktopLocked()) {
             occluded = true;
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            std::this_thread::sleep_for(std::chrono::milliseconds(interval));
             glfwPollEvents();
             return;
         }

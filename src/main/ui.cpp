@@ -1,6 +1,6 @@
 #include "app.hpp"
 
-#include "perf.hpp"
+// #include "perf.hpp"
 #include "gui_helper.hpp"
 #include <cstdint>
 #include <imgui.h>
@@ -14,22 +14,22 @@ namespace DynamicBg {
                 std::clog << "Ohh~" << std::endl;
 
             ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
-            ImGui::Text("System usage :\t%.2f Mem,\t%.2f CPU,\t%.2f GPU"
-                ,WinPerf::WinPerf::instance().getMemUsage()
-                ,WinPerf::WinPerf::instance().getCPUUsage()
-                ,WinPerf::WinPerf::instance().getGPUUsage());
+            // ImGui::Text("System usage :\t%.2f Mem,\t%.2f CPU,\t%.2f GPU"
+            //     ,WinPerf::WinPerf::instance().getMemUsage()
+            //     ,WinPerf::WinPerf::instance().getCPUUsage()
+            //     ,WinPerf::WinPerf::instance().getGPUUsage());
             
             ImGui::Text("Now bg frame : %d",hd.now_frame);
             ImGui::Text("Now bg frame delay : %.3f (%.1f fps)",hd.frame_delay,1.0/hd.frame_delay);
             ImGui::Text("Decoded buffer address : %llu",uint64_t(hd.raw_video_buffer_pointer));
-
+            ImGui::NewLine();
             ImGui::Text("中文测试");
             ImGui::Separator();
-            ImGui::TextColored(ImVec4(0.0,0.25,0.95,1.0), "Dynamic Background");
+            ImGui::TextColored(ImVec4(0.75,0.75,0.95,1.0), "Dynamic Background");
             if(ImGui::BeginItemTooltip()){
                 ImGui::Text("Dependencies:");
-                ImGui::Text("LuminWallpaper\nImGui\nFFmpeg\nRaylib\nRaylib-media");
-                ImGui::Text("Code from VideoPlayer-BackendProcessing-OpenGL");
+                ImGui::BulletText("LuminWallpaper\nImGui\nFFmpeg\nlohmann/json");
+                ImGui::BulletText("Code from VideoPlayer-BackendProcessing-OpenGL");
                 ImGui::EndTooltip();
             }
             ImGui::SameLine();GuiHelper::HelpMarker("[Dev][WIP]");

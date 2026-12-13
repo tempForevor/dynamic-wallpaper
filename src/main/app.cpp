@@ -32,12 +32,6 @@ namespace DynamicBg {
             }
         }
     }
-    void DynamicBgApp::computeCfg(){
-        if(cfg.contains("target")){
-            video_path = cfg.value("target", "");
-            triggerLoadVideo();
-        }
-    }
     int DynamicBgApp::init(){
         // Imgui Initializing 
         glfwSetErrorCallback([](int error, const char* description) {
@@ -112,13 +106,16 @@ namespace DynamicBg {
             flag_alert = true;
         }
 
-        hd.mainLoop();
-        glfwMakeContextCurrent(control);
+        // hd.mainLoop();
+        // glfwMakeContextCurrent(control);
         // End Main Body
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         glfwSwapBuffers(control);
         glfwPollEvents();
+
+        // Lumin Wallpaper Render
+        hd.mainLoop();
 
         return 0;
     }
