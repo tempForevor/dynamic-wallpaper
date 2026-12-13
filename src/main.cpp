@@ -8,7 +8,7 @@
 
 int main(int argc, char **argv) {
     std::clog << "Setting to the user preferred locale." << std::endl;
-    std::locale::global(std::locale(""));
+    std::locale::global(std::locale(".UTF-8"));
     std::cout << "Hello world!" << std::endl;
 
     std::fstream f{"./config.json"};

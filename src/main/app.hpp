@@ -60,7 +60,7 @@ namespace DynamicBg{
             LuminHandler hd;
             std::string video_path;
             WinPerf::SampleTimer timer;
-            WinPerf::SampleTimer::TickStamp interval = 1;
+            WinPerf::SampleTimer::TickStamp interval = 10;
             nlohmann::json cfg;
             DynamicBgApp(nlohmann::json v_cfg):cfg(v_cfg),Application(){}
         protected:

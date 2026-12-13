@@ -64,6 +64,7 @@ namespace DynamicBg {
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
         control = glfwCreateWindow(600, 400, "Dynamic Wallpaper Controller", nullptr, nullptr);
+        hd.control = control;
         if (!control) {
             std::cerr << "Failed to create GLFW window" << std::endl;
             return -1;
@@ -76,7 +77,7 @@ namespace DynamicBg {
         ImGui_ImplGlfw_InitForOpenGL(control, true);
         ImGui_ImplOpenGL3_Init();
 
-        glfwSwapInterval(1); // Enable vsync
+        glfwSwapInterval(0); // Enable/Disabled vsync
 
         if(hd.init()){
             return -1;
@@ -88,10 +89,20 @@ namespace DynamicBg {
     }
 
     int DynamicBgApp::mainLoop(bool &flag_alert){
+
+        // Lumin Wallpaper Render
+        hd.mainLoop();
+
+        glfwMakeContextCurrent(control);
+        glfwPollEvents();
+
+        if(glfwWindowShouldClose(control)){
+            flag_alert = true;
+        }
+
         // if(timer.timeOut(interval)){return 0;}
         // timer.updateMs();
 
-        glfwMakeContextCurrent(control);
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
@@ -102,20 +113,12 @@ namespace DynamicBg {
         
         drawControl();
 
-        if(glfwWindowShouldClose(control)){
-            flag_alert = true;
-        }
-
         // hd.mainLoop();
         // glfwMakeContextCurrent(control);
         // End Main Body
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         glfwSwapBuffers(control);
-        glfwPollEvents();
-
-        // Lumin Wallpaper Render
-        hd.mainLoop();
 
         return 0;
     }

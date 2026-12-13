@@ -37,6 +37,8 @@ namespace DynamicBg {
             int now_frame = 0;
             bool playing = false;
             GLFWwindow *window;
+            // From Application
+            GLFWwindow *control = nullptr;
             lumin::MonitorInfo monitorInfo;
             GLuint raw_init[16];
         public:

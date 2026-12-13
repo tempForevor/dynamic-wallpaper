@@ -40,7 +40,7 @@ namespace DynamicBg {
 
         // Create GLFW window with the size of the monitor.
         window = glfwCreateWindow(
-            monitorInfo.width, monitorInfo.height, "GLFW Wallpaper", nullptr, nullptr
+            monitorInfo.width, monitorInfo.height, "GLFW Wallpaper", nullptr, control
         );
         if (!window) {
             std::cerr << "Failed to create GLFW window" << std::endl;
@@ -55,7 +55,7 @@ namespace DynamicBg {
         HWND hwnd = glfwGetWin32Window(window);
         lumin::ConfigureWallpaperWindow(hwnd, monitorInfo);
         // Enable vsync. (caps fps to monitor refresh rate)
-        // glfwSwapInterval(1);
+        glfwSwapInterval(1);
         std::clog << "Successfully created bg window" << std::endl;
 
         // Create Video Player Dependencies

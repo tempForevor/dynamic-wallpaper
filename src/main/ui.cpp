@@ -7,6 +7,8 @@
 #include <imgui_stdlib.h>
 
 namespace DynamicBg {
+
+    // TODO : use multi-thread to divide the main ui thread and dynamicbg thread.
     void DynamicBgApp::drawControl(){
         ImGuiIO &io = ImGui::GetIO();
         ImGui::Begin("Dynamic Bg Control");
@@ -22,6 +24,11 @@ namespace DynamicBg {
             ImGui::Text("Now bg frame : %d",hd.now_frame);
             ImGui::Text("Now bg frame delay : %.3f (%.1f fps)",hd.frame_delay,1.0/hd.frame_delay);
             ImGui::Text("Decoded buffer address : %llu",uint64_t(hd.raw_video_buffer_pointer));
+            if(hd.occluded){
+                ImGui::Text("Occluded,will sleep for %lld ms at main thread...",hd.interval);
+            }else{
+                ImGui::NewLine();
+            }
             ImGui::NewLine();
             ImGui::Text("中文测试");
             ImGui::Separator();
