@@ -35,6 +35,7 @@ namespace DynamicBg{
                     logger->error("An error occurs when cleaning up application");
                     logger->error("This may lead to memory leaks or other problems");
                 }
+                logger->info("================Application Abort================");
             }
             void Initialize(){
                 int res = init();

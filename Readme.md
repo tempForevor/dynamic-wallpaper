@@ -1,17 +1,18 @@
 # Dynamic Wallpaper 
 
-> ### Dependencies
+> ### 项目依赖
 >- Lumin-Wallpaper
->- ffmpeg
+>- ffmpeg (GPL-3.0,官网https://ffmpeg.org/)
 >- opengl/glad
 >- glfw
 >- imgui
 >- nlohmann_json
 >- spdlog
->- (Unused)raylib
->- (Unused)raylib-media
-> ### Code References
->- Opengl part of code is from a github repostory [VideoPlayer-BackendProcessing-OpenGL((author @feritiro))](https://github.com/feritiro/VideoPlayer-BackendProcessing-OpenGL/blob/master/main.cpp)
->- Lumin part of code is from Lumin's exmaple.
-### Creating dynamic wallpaper to color your desktop.
+>- (未使用)raylib
+>- (未使用)raylib-media
+> ### 引用代码
+>- Opengl部分代码来源于github仓库 [VideoPlayer-BackendProcessing-OpenGL((author @feritiro))](https://github.com/feritiro/VideoPlayer-BackendProcessing-OpenGL/blob/master/main.cpp)
+>- Lumin部分代码来源于Lumin自己的示例.
+> ### 本项目遵循 GPL-3.0
+### 让你的壁纸变得“灵动”起来
 ---

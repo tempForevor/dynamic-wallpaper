@@ -1,0 +1,8 @@
+[2026-12-19 13:44:27.282] [Thread 6216][Main] [info] Setting locale to UTF-8
+[2026-12-19 13:44:27.283] [Thread 6216][Main] [info] Hello world!
+[2026-12-19 13:44:28.033] [Thread 6216][DynamicBgApp] [info] Successfully created contorl window
+[2026-12-19 13:44:28.247] [Thread 6216][LuminBgExtra] [info] Successfully created bg window
+[2026-12-19 13:44:28.250] [Thread 6216][LuminBgExtra] [info] Successfully loaded bg shader
+[2026-12-19 13:44:40.485] [Thread 6216][DynamicBgApp] [info] Control window cleaned up
+[2026-12-19 13:44:40.867] [Thread 6216][LuminBgExtra] [info] Bg window cleaned up
+[2026-12-19 13:44:40.875] [Thread 6216][DynamicBgApp] [info] ================Application Abort================
