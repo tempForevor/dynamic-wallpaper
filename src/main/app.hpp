@@ -1,16 +1,24 @@
 #pragma once
 
 #include <cstdlib>
-#include <iostream>
+// #include <iostream>
 #include <imgui.h>
 #include <GLFW/glfw3.h>
+// #include <memory>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <spdlog/async_logger.h>
+#include <spdlog/logger.h>
+#include <spdlog/sinks/rotating_file_sink.h>
+#include <spdlog/spdlog.h>
+#include <spdlog/spdlog-inl.h>
+#include <thread>
 #include "lumin_extra.hpp"
 #include "sample_int.hpp"
+#include "center_logger.hpp"
 
 namespace DynamicBg{
-
+    static auto logger = CenterLogger::getLogger("DynamicBgApp");
     class Application{
         public:
             bool has_cleaned = false;
@@ -24,14 +32,14 @@ namespace DynamicBg{
                 has_cleaned = true;
                 int res = cleanup();
                 if(res){
-                    std::cerr << "An error occurs when cleaning up application." << std::endl;
-                    std::cerr << "This may lead to memory leaks or other problems." << std::endl;
+                    logger->error("An error occurs when cleaning up application");
+                    logger->error("This may lead to memory leaks or other problems");
                 }
             }
             void Initialize(){
                 int res = init();
                 if(res){
-                    std::cerr << "An error occurs when initializing application." << std::endl;
+                    logger->error("An error occurs when initializing application.");
                     FinalCleanUp();
                     exit(res);
                 }
@@ -52,15 +60,17 @@ namespace DynamicBg{
                 return flag_res;
             }
     };
-
     class DynamicBgApp : public Application{
         public:
             GLFWwindow *control;
             GLFWwindow *bg;
             LuminHandler hd;
+            std::thread hd_thread;
             std::string video_path;
             WinPerf::SampleTimer timer;
-            WinPerf::SampleTimer::TickStamp interval = 10;
+            WinPerf::SampleTimer::TickStamp interval{75};
+            int bg_frame_delta = 0;
+            int bg_frame_cache = 0;
             nlohmann::json cfg;
             DynamicBgApp(nlohmann::json v_cfg):cfg(v_cfg),Application(){}
         protected:

@@ -2,7 +2,7 @@ set_encodings("utf-8")
 
 add_rules("mode.debug", "mode.release")
 
-add_requires("ffmpeg","raylib","nlohmann_json")
+add_requires("ffmpeg","raylib","nlohmann_json","spdlog")
 add_requires("glfw", "opengl")
 add_requires("imgui",{configs={glfw=true,opengl3=true}})
 add_requires("glad")
@@ -32,12 +32,18 @@ target("lumin_headers")
     add_headerfiles("src/LuminWallpaper-main/include/*.h")
     add_syslinks("user32", "gdi32", "dwmapi", {public = true})
 
+target("center_logger")
+    set_kind("headeronly")
+    add_includedirs("src/center_logger/", {public = true})
+    add_headerfiles("src/center_logger/*.hpp")
+
 target("dynamic-wallpaper")
     set_toolchains("clang")
     set_license("GPL-3.0")
     set_languages("c++20")
-    add_packages("imgui","glfw","opengl","nlohmann_json")
-    add_deps("video-decoder","win-perf", "lumin_headers")
+    -- set_policy("check.auto_ignore_flags", false)
+    add_packages("imgui","glfw","opengl","nlohmann_json","spdlog")
+    add_deps("video-decoder","win-perf", "lumin_headers","center_logger")
     if is_plat("windows") then 
         add_files("src/LuminWallpaper-main/src/platform/windows/*.cpp")
     end

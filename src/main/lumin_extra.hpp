@@ -1,24 +1,34 @@
 #pragma once
 
+#include <spdlog/logger.h>
+#include <spdlog/spdlog.h>
+#include <spdlog/async.h>
+#include <spdlog/sinks/rotating_file_sink.h>
+#include "center_logger.hpp"
+
 #include "decode_context.hpp"
 #include "lumin.h"
 #include "sample_int.hpp"
 
 #include "opengl_helper.hpp"
 // #include "vd_def.hpp"
+#include <atomic>
 #include <gl/GL.h>
 #include <memory>
+#include <mutex>
 
 #define GLFW_EXPOSE_NATIVE_WIN32
 #include <GLFW/glfw3.h>
 namespace DynamicBg {
     class LuminHandler{
         public:
+            std::shared_ptr<spdlog::logger> hd_logger = CenterLogger::getLogger("LuminBgExtra");
+            std::atomic<bool> should_exit = false;
+
             bool has_cleaned = false;
             WinPerf::SampleTimer dis_timer;
-            WinPerf::SampleTimer::TickStamp interval = 100;
-            bool occluded = false;
-            double frame_delay = 1.0;
+            WinPerf::SampleTimer::TickStamp interval{100};
+            std::atomic<bool> occluded = false;
             VideoDecoder::OpenGlHelper::SP_GLProgram shaderId{};
             VideoDecoder::OpenGlHelper::SP_GLTexture textureId{};
             VideoDecoder::OpenGlHelper::SP_GLBuffer vbo{};
@@ -31,11 +41,14 @@ namespace DynamicBg {
              1, -1, 1.0, 1.0,
             1, 1, 1.0, 0.0,
             };
-            std::unique_ptr<VideoDecoder::DecoderContext> decoder{nullptr};
             // VideoDecoder::SP_AVBuffer decoded_buffer{nullptr};
-            uint8_t *raw_video_buffer_pointer = nullptr;
-            int now_frame = 0;
-            bool playing = false;
+            std::mutex decoder_mutex;
+            // The content below is protected by the mutex "decoder_mutex"
+                std::unique_ptr<VideoDecoder::DecoderContext> decoder{nullptr};
+                double frame_delay = 1.0;
+                uint8_t *raw_video_buffer_pointer = nullptr;
+                std::atomic<int> now_frame = 0;
+                std::atomic<bool> playing = false;
             GLFWwindow *window;
             // From Application
             GLFWwindow *control = nullptr;
@@ -46,6 +59,11 @@ namespace DynamicBg {
             void cleanup();
             int init();
             void mainLoop();
+            void threadMainLoop(){
+                while(!should_exit){
+                    mainLoop();
+                }
+            }
             LuminHandler(){
             }
             ~LuminHandler(){

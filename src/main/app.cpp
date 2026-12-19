@@ -1,6 +1,9 @@
 #include "app.hpp"
 
-#include <iostream>
+// #include <iostream>
+#include <mutex>
+#include <spdlog/spdlog.h>
+#include <thread>
 #include <windows.h>
 #include <GLFW/glfw3.h>
 #include <gl/GL.h>
@@ -15,8 +18,9 @@
 namespace DynamicBg {
     void DynamicBgApp::triggerLoadVideo(){
         if(!VideoDecoder::file_exist(video_path)){
-            std::clog << "No file exists at " << video_path << std::endl;
+            logger->warn("No file exists at {}",video_path);
         }else{
+            std::lock_guard<std::mutex> temp_guard(hd.decoder_mutex);
             int res = VideoDecoder::decode(video_path,
                 hd.monitorInfo.width,
                 hd.monitorInfo.height,
@@ -28,18 +32,18 @@ namespace DynamicBg {
                 // hd.decoder->getTarget(hd.decoded_buffer);
                 hd.playing = true;
                 hd.now_frame = 0;
-                std::clog << "Successfully set the target" << std::endl;
+                logger->info("Successfully set the target {}",video_path);
             }
         }
     }
+
     int DynamicBgApp::init(){
         // Imgui Initializing 
         glfwSetErrorCallback([](int error, const char* description) {
-            fprintf(stderr, "GLFW Error %d: %s\n", error, description);
+            logger->error("GLFW Error {} : {}",error,description);
         });
         // In order to use lumin-impl-glfw,we need to init lumin before init glfw.
         lumin::Initialize();
-        
         glfwInit();
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
@@ -66,11 +70,11 @@ namespace DynamicBg {
         control = glfwCreateWindow(600, 400, "Dynamic Wallpaper Controller", nullptr, nullptr);
         hd.control = control;
         if (!control) {
-            std::cerr << "Failed to create GLFW window" << std::endl;
+            logger->error("Failed to create GLFW window");
             return -1;
         }
 
-        std::clog << "Successfully created contorl window" << std::endl;
+        logger->info("Successfully created contorl window");
 
         glfwMakeContextCurrent(control);
 
@@ -85,13 +89,18 @@ namespace DynamicBg {
 
         computeCfg();
 
+        hd_thread = std::thread{[this](){this->hd.threadMainLoop();}};
+
+        // std::clog << "what";
         return 0;
     }
 
     int DynamicBgApp::mainLoop(bool &flag_alert){
 
+        timer.threadWait(interval);
+
         // Lumin Wallpaper Render
-        hd.mainLoop();
+        // hd.mainLoop();
 
         glfwMakeContextCurrent(control);
         glfwPollEvents();
@@ -99,9 +108,6 @@ namespace DynamicBg {
         if(glfwWindowShouldClose(control)){
             flag_alert = true;
         }
-
-        // if(timer.timeOut(interval)){return 0;}
-        // timer.updateMs();
 
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
@@ -124,6 +130,9 @@ namespace DynamicBg {
     }
 
     int DynamicBgApp::cleanup(){
+        hd.should_exit = true;
+        hd_thread.join();
+
         glfwMakeContextCurrent(control);
         ImGui_ImplOpenGL3_Shutdown();
         ImGui_ImplGlfw_Shutdown();
@@ -133,7 +142,7 @@ namespace DynamicBg {
             control = nullptr;
         }
 
-        std::clog << "Control window cleaned up" << std::endl;
+        logger->info("Control window cleaned up");
 
         hd.cleanup();
         glfwTerminate();

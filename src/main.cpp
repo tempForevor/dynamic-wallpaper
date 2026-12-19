@@ -1,21 +1,25 @@
-#include <iostream>
+// #include <iostream>
 
+#include "center_logger.hpp"
 #include "main/app.hpp"
 #include <fstream>
 #include <locale>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
+#include <spdlog/spdlog.h>
 
 int main(int argc, char **argv) {
-    std::clog << "Setting to the user preferred locale." << std::endl;
+    auto main_logger = CenterLogger::getLogger("Main");
+
     std::locale::global(std::locale(".UTF-8"));
-    std::cout << "Hello world!" << std::endl;
+    main_logger->info("Setting locale to UTF-8");
+    main_logger->info("Hello world!");
 
     std::fstream f{"./config.json"};
     nlohmann::json cfg;
     if(f){
         cfg = nlohmann::json::parse(f);
-        std::cout << cfg << std::endl;
+        main_logger->info("Got config: {}",cfg.dump());
     }else{
         cfg = {};
     }

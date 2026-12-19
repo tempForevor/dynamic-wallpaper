@@ -1,10 +1,14 @@
 #pragma once
 
+#include "center_logger.hpp"
 #include "vd_def.hpp"
 #include <cstdint>
-#include <iostream>
+#include <memory>
+#include <spdlog/logger.h>
+#include <spdlog/spdlog.h>
 
 namespace VideoDecoder {
+    static auto context_logger = CenterLogger::getLogger("DecoderContext");
     struct DecoderContext{
         SP_AVFormatContext ctx;
         SP_AVPacketPtr pkt;
@@ -40,7 +44,7 @@ namespace VideoDecoder {
         void getTarget(SP_AVBuffer &target){
             target.reset((uint8_t*)av_malloc(num_bytes));
             if(!target.get()){
-                std::cerr << "Cannot allocate buffer for a video frame." << std::endl;
+                context_logger->error("Cannot allocate buffer for a video frame.");
             }
         }
         void decodeFrame(uint8_t **target){
@@ -49,7 +53,7 @@ namespace VideoDecoder {
             while (res = av_read_frame(ctx.get(), pkt.get()),res >= 0) {
                 if (pkt->stream_index == video_stream_id) {
                     if (avcodec_send_packet(codecctx.get(), pkt.get()) < 0) {
-                        std::cerr << "Error while sending packet to codec" << std::endl;
+                        context_logger->error("Error while sending packet to codec");
                         av_packet_unref(pkt.get());
                         continue;
                     }
@@ -63,7 +67,7 @@ namespace VideoDecoder {
                             new_frame = true;
                         }
                         else {
-                            std::cerr << "Invalid video frame data" << std::endl;
+                            context_logger->error("Invalid video frame data");
                         }
                         av_packet_unref(pkt.get());
                         break;
@@ -71,7 +75,7 @@ namespace VideoDecoder {
                     else if (ret < 0 && ret != AVERROR(EAGAIN)) {
                         char err_buf[128];
                         av_make_error_string(err_buf, 128, ret);
-                        std::cerr << "Error while receving frame: " << err_buf << std::endl;
+                        context_logger->error("Error while receving frame: {}",err_buf);
                     }
                 }
                 av_packet_unref(pkt.get());

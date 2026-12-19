@@ -2,13 +2,14 @@
 
 #include <chrono>
 #include <functional>
+#include <thread>
 
 namespace WinPerf{
     class SampleTimer{
         public:
             using Clock = std::chrono::steady_clock;
             // TickStamp 对应为 毫秒
-            using TickStamp = long long;
+            using TickStamp = std::chrono::milliseconds;
         private:
             Clock::time_point start_time;
         public:
@@ -20,20 +21,30 @@ namespace WinPerf{
 
             SampleTimer(SampleTimer &&rref) = default;
 
-            TickStamp uptimeMs(){
-                return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start_time).count();
+            TickStamp timeDuration(){
+                return std::chrono::duration_cast<TickStamp>(Clock::now() - start_time);
             }
 
-            void updateMs(){
+            TickStamp timeLeft(TickStamp interval){
+                return (interval - timeDuration());
+            }
+
+            void updateTime(){
                 start_time = Clock::now();
             }
     
-            bool timeOut(TickStamp interval){
-                if(uptimeMs()>=interval){
-                    // updateMs();
+            bool isTimeOut(TickStamp interval){
+                if(timeDuration()>=interval){
                     return true;
                 }
                 return false;
+            }
+
+            void threadWait(TickStamp interval){
+                if(!isTimeOut(interval)){
+                    std::this_thread::sleep_for(timeLeft(interval));
+                }
+                updateTime();
             }
     };
     template<typename Result,typename Predicate=std::function<Result(void)>>
@@ -56,11 +67,11 @@ namespace WinPerf{
 
             Result query(){
                 if(inited){
-                    if(!timer.timeOut(interval))return cache;
+                    if(!timer.isTimeOut(interval))return cache;
                 }
                 inited = true;
                 cache = predicate();
-                timer.updateMs();
+                timer.updateTime();
                 return cache;
             }
 

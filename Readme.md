@@ -7,6 +7,7 @@
 >- glfw
 >- imgui
 >- nlohmann_json
+>- spdlog
 >- (Unused)raylib
 >- (Unused)raylib-media
 > ### Code References

@@ -1,11 +1,14 @@
 #include "decoder.hpp"
 
+#include "center_logger.hpp"
 #include "decode_context.hpp"
 #include "vd_def.hpp"
 #include <cstdint>
-#include <iostream>
+// #include <iostream>
+#include <libavutil/log.h>
 #include <libavutil/mem.h>
 #include <memory>
+#include <spdlog/spdlog.h>
 
 extern "C" {
     #include <libavcodec/avcodec.h>
@@ -19,6 +22,7 @@ extern "C" {
     #include <libswscale/swscale.h>
 }
 namespace VideoDecoder {
+    static auto logger = CenterLogger::getLogger("VideoDecoder");
     // Since functions from 'c' has coding problems,
     // So we choose to return true permantally. XD
     // As ffmpeg will do the checks for us. XD
@@ -35,23 +39,21 @@ namespace VideoDecoder {
     }
     // result must be nullptr
     int decode(std::string path,int screenWid,int screenHig,double &delay,std::unique_ptr<DecoderContext> &result){
-        std::clog << "Loading Video " << path << std::endl;
+        logger->info("Loading Video {}",path);
         // Initializing Environment Info
         SP_AVFormatContext ctx{nullptr};
         {
             AVFormatContext *raw = nullptr;
             if(avformat_open_input(&raw, path.c_str(), nullptr, nullptr)<0){
-                std::cerr << "Error while calling avformat_open_input() to path " << path << std::endl;
+                logger->error("Error while calling avformat_open_input() to path {}",path);
                 return -1;
             }
             ctx.reset(raw);
         }
-        std::clog << "Opened Video file : " << path << std::endl;
         if(avformat_find_stream_info(ctx.get(), nullptr)<0){
-            std::cerr << "Error while calling avformat_find_stream_info() to path " << path << std::endl;
+            logger->error("Error while calling avformat_find_stream_info() to path {}",path);
             return -1;
         }
-        std::clog << "Found Stream Info" << std::endl;
         int video_stream_id = -1;
         for(int i=0;i<ctx->nb_streams;i++){
             if(ctx->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_VIDEO){
@@ -60,34 +62,32 @@ namespace VideoDecoder {
             }
         }
         if(video_stream_id == -1){
-            std::cerr << "Error file (at path " << path << ") has no video stream" << std::endl;
+            logger->error("Error file (at path {}) has no video stream",path);
             return -1;
         }
         SP_AVCodecContext codecctx{nullptr};
         AVCodecParameters* codecpar = ctx->streams[video_stream_id]->codecpar;
         const AVCodec *codec = avcodec_find_decoder(codecpar->codec_id);
         if(!codec){
-            std::cerr << "Error while calling avcodec_find_decoder() to path " << path << std::endl;
+            logger->error("Error while calling avcodec_find_decoder() to path {}",path);
             return -1;
         }
         {
             AVCodecContext *raw = avcodec_alloc_context3(codec);
             if(!raw){
-                std::cerr << "Error while calling avcodec_alloc_context3() to path " << path << std::endl;
+                logger->error("Error while calling avcodec_alloc_context3() to path {}",path);
                 return -1;
             }
             codecctx.reset(raw);
         }
-        std::clog << "Allocated Codec Context" << std::endl;
         if(avcodec_parameters_to_context(codecctx.get(), codecpar) < 0){
-            std::cerr << "Error while calling avcodec_parameters_to_context() to path " << path << std::endl;
+            logger->error("Error while calling avcodec_parameters_to_context() to path {}",path);
             return -1;
         }
         if(avcodec_open2(codecctx.get(), codec, nullptr) < 0){
-            std::cerr << "Error while calling avcodec_open2() to path " << path << std::endl;
+            logger->error("Error while calling avcodec_open2() to path {}",path);
             return -1;
         }
-        std::clog << "Opened Codec" << std::endl;
         double frame_delay = 1.0;
         if (ctx->streams[video_stream_id]->avg_frame_rate.den != 0) {
             frame_delay = (double)ctx->streams[video_stream_id]->avg_frame_rate.den /
@@ -98,9 +98,10 @@ namespace VideoDecoder {
         int height = codecctx->height;
         if (width % 2 != 0) width++;
         if (height % 2 != 0) height++;
-        std::clog << "File at " << path << " has properties : " << std::endl;
-        std::clog << "\tResolution " << width << "x" << height << std::endl;
-        std::clog << "\tFrame Delay : " << frame_delay << std::endl;
+        // std::clog << "File at " << path << " has properties : " << std::endl;
+        // std::clog << "\tResolution " << width << "x" << height << std::endl;
+        // std::clog << "\tFrame Delay : " << frame_delay << std::endl;
+        av_dump_format(ctx.get(),0,path.c_str(),0);
         SP_SwsContext swsctx{nullptr};
         {
             SwsContext *raw = sws_getContext(
@@ -108,47 +109,46 @@ namespace VideoDecoder {
                 screenWid,screenHig,AV_PIX_FMT_RGB24,
                 SWS_BICUBIC,nullptr,nullptr,nullptr);
             if(!raw){
-                std::cerr << "Error while calling sws_getContext() to path " << path << std::endl;
+                logger->error("Error while calling sws_getContext() to path {}",path);
                 return -1;
             }
             swsctx.reset(raw);
         }
-        std::clog << "Created Scaling Context" << std::endl;
         SP_AVFrame frame{av_frame_alloc()};
         if(!frame.get()){
-            std::cerr << "Error while allocating frame to path " << path << std::endl;
+            logger->error("Error while allocating frame to path {}",path);
             return -1;
         }
         SP_AVFrame rgb_frame{av_frame_alloc()};
         if(!rgb_frame.get()){
-            std::cerr << "Error while allocating rgb frame to path " << path << std::endl;
+            logger->error("Error while allocating rgb frame to path {}",path);
             return -1;
         }
         int num_bytes = av_image_get_buffer_size(AV_PIX_FMT_RGB24,screenWid,screenHig,1);
         if(num_bytes < 0){
-            std::cerr << "Error while calculating buffer size to path " << path << std::endl;
+            logger->error("Error while calculating buffer size to path {}",path);
             return -1;
         }
         SP_AVBuffer buffer{(uint8_t*)av_malloc(num_bytes)};
         if(!buffer.get()){
-            std::cerr << "Error while allocating buffer to path " << path << std::endl;
+            logger->error("Error while allocating buffer to path {}",path);
             return -1;
         }
         if(av_image_fill_arrays(rgb_frame->data, rgb_frame->linesize, buffer.get(), AV_PIX_FMT_RGB24, screenWid, screenHig, 1) < 0){
-            std::cerr << "Error while filling rgb image arrays to buffer to path " << path << std::endl;
+            logger->error("Error while filling rgb image arrays to buffer to path {}",path);
             return -1;
         }
-        std::clog << "Finished initializing for loading video " << std::endl;
+        logger->info("Finished initializing for loading video {}",path);
         // Receiving Data
         SP_AVPacketPtr pkt{av_packet_alloc()};
         if(!pkt.get()){
-            std::cerr << "Error while allocating avpacket" << std::endl;
+            logger->error("Error while allocating avpacket");
             return -1;
         }
         result.reset(new DecoderContext(
             ctx,codecctx,swsctx,frame,rgb_frame,pkt,buffer,video_stream_id,num_bytes
         ));
-        std::clog << "Video " << path << " Loaded" << std::endl;
+        logger->info("Video {} Loaded",path);
         return 5;
     }
 }

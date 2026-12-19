@@ -3,19 +3,24 @@
  */
 
 #include "opengl_helper.hpp"
+#include "center_logger.hpp"
 
+#include <memory>
 #include <windows.h>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
-#include <iostream>
+// #include <iostream>
+#include <spdlog/spdlog.h>
 
 namespace VideoDecoder {
     namespace OpenGlHelper {
+        static auto logger = CenterLogger::getLogger("OpenGlHelper");
+
         GLuint CreateTexture(int width, int height) {
             GLuint texID;
             glGenTextures(1, &texID);
             if (texID == 0) {
-                std::cerr << "Error while generating gl textures" << std::endl;
+                logger->error("Error while generating gl textures");
                 return 0;
             }
             glBindTexture(GL_TEXTURE_2D, texID);
@@ -24,7 +29,7 @@ namespace VideoDecoder {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             GLenum glErr = glGetError();
             if (glErr != GL_NO_ERROR) {
-                std::cerr << "Error from opengl : " << glErr << std::endl;
+                logger->error("Error from opengl : {}",glErr);
                 glDeleteTextures(1, &texID);
                 return 0;
             }
@@ -58,7 +63,7 @@ namespace VideoDecoder {
                 if (!success) {
                     char log[512];
                     glGetShaderInfoLog(shader, 512, nullptr, log);
-                    std::cerr << "Error while compiling shader : " << log << std::endl;
+                    logger->error("Error while compiling shader : {}",log);
                     glDeleteShader(shader);
                     return 0;
                 }
@@ -82,7 +87,7 @@ namespace VideoDecoder {
             if (!linkStatus) {
                 char log[512];
                 glGetProgramInfoLog(program, 512, nullptr, log);
-                std::cerr << "Error while linking shader : " << log << std::endl;
+                logger->error("Error while linking shader : {}",log);
                 glDeleteShader(vsID);
                 glDeleteShader(fsID);
                 glDeleteProgram(program);
