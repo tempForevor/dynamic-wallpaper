@@ -1,5 +1,4 @@
 // #include <iostream>
-
 #include "center_logger.hpp"
 #include "main/app.hpp"
 #include <fstream>
@@ -8,7 +7,16 @@
 #include <nlohmann/json_fwd.hpp>
 #include <spdlog/spdlog.h>
 
+#include <windows.h>
+
+#undef max
+#undef min
+
 int main(int argc, char **argv) {
+    #ifdef WIN32
+        SetConsoleOutputCP(CP_UTF8);
+    #endif
+    // CenterLogger::globalInit();
     auto main_logger = CenterLogger::getLogger("Main");
 
     std::locale::global(std::locale(".UTF-8"));
