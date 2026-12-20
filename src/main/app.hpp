@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstdlib>
 // #include <iostream>
 #include <imgui.h>
@@ -22,6 +23,7 @@ namespace DynamicBg{
     class Application{
         public:
             bool has_cleaned = false;
+            std::atomic<bool> loop_entered = false;
         protected:
             virtual int init() = 0;
             virtual int mainLoop(bool &flag_alert) = 0;
@@ -54,6 +56,7 @@ namespace DynamicBg{
             int startLoop(){
                 bool flag_alert = false;
                 int flag_res = 0;
+                loop_entered = true;
                 while(!flag_alert){
                     flag_res = mainLoop(flag_alert);
                 }
@@ -69,7 +72,7 @@ namespace DynamicBg{
             std::thread hd_thread;
             std::string video_path;
             WinPerf::SampleTimer timer;
-            WinPerf::SampleTimer::TickStamp interval{75};
+            WinPerf::SampleTimer::TickStamp interval = WinPerf::SampleTimer::getTickFromMilisecond(50.0);
             int bg_frame_delta = 0;
             int bg_frame_cache = 0;
             nlohmann::json cfg;

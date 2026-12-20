@@ -5,8 +5,6 @@
 #include "vd_def.hpp"
 #include <cstdint>
 // #include <iostream>
-#include <libavutil/log.h>
-#include <libavutil/mem.h>
 #include <memory>
 #include <spdlog/spdlog.h>
 
@@ -20,9 +18,13 @@ extern "C" {
     #include <libavutil/imgutils.h>
     #include <libavutil/pixfmt.h>
     #include <libswscale/swscale.h>
+    #include <libavutil/buffer.h>
+    #include <libavutil/log.h>
+    #include <libavutil/mem.h>
 }
 namespace VideoDecoder {
     static auto logger = CenterLogger::getLogger("VideoDecoder");
+
     // Since functions from 'c' has coding problems,
     // So we choose to return true permantally. XD
     // As ffmpeg will do the checks for us. XD
@@ -37,8 +39,18 @@ namespace VideoDecoder {
         fclose(testFile);
         return true;
     }
+    AVPixelFormat get_hw_format(AVCodecContext* ctx, const enum AVPixelFormat* pix_fmts) {
+        for (const AVPixelFormat* p = pix_fmts; *p != -1; p++) {
+            if (*p == AV_PIX_FMT_D3D11) {
+                return *p;
+            }
+        }
+        return AV_PIX_FMT_NONE;
+    }
     // result must be nullptr
     int decode(std::string path,int screenWid,int screenHig,double &delay,std::unique_ptr<DecoderContext> &result){
+        bool hardware = false;
+        
         logger->info("Loading Video {}",path);
         // Initializing Environment Info
         SP_AVFormatContext ctx{nullptr};
@@ -80,6 +92,22 @@ namespace VideoDecoder {
             }
             codecctx.reset(raw);
         }
+        
+        SP_AVFilterGraph filter_graph{nullptr};
+        AVFilterContext* buffersrc_ctx = nullptr;
+        AVFilterContext* buffersink_ctx = nullptr;
+        if(enable_hardware){
+            AVBufferRef* hw_device_ctx{nullptr};
+            if(av_hwdevice_ctx_create(&hw_device_ctx, AV_HWDEVICE_TYPE_D3D11VA, nullptr, nullptr, 0) < 0){
+                spdlog::error("D3D11VA device creation failed, fallback to software");
+            }else{
+                hardware = true;
+                codecctx->hw_device_ctx = av_buffer_ref(hw_device_ctx);
+                av_buffer_unref(&hw_device_ctx);
+                codecctx->get_format = get_hw_format;
+            }
+        }
+
         if(avcodec_parameters_to_context(codecctx.get(), codecpar) < 0){
             logger->error("Error while calling avcodec_parameters_to_context() to path {}",path);
             return -1;
@@ -102,12 +130,75 @@ namespace VideoDecoder {
         // std::clog << "\tResolution " << width << "x" << height << std::endl;
         // std::clog << "\tFrame Delay : " << frame_delay << std::endl;
         av_dump_format(ctx.get(),0,path.c_str(),0);
+
+        if(hardware&&enable_hardware_scale){
+            // 构建滤镜图
+            filter_graph.reset(avfilter_graph_alloc());
+            if (!filter_graph){
+                logger->error("Cannot alloc hardware filter graph");
+                return -1;
+            }
+            // 1. 创建 buffer source，参数来自解码器
+            const AVFilter* buffersrc = avfilter_get_by_name("buffer");
+            char args[512];
+            snprintf(args, sizeof(args),
+                "video_size=%dx%d:pix_fmt=%d:time_base=%d/%d:pixel_aspect=%d/%d",
+                codecctx->width, codecctx->height, AV_PIX_FMT_D3D11,
+                ctx->streams[video_stream_id]->time_base.num, ctx->streams[video_stream_id]->time_base.den,
+                codecctx->sample_aspect_ratio.num, codecctx->sample_aspect_ratio.den);
+            int ret = avfilter_graph_create_filter(&buffersrc_ctx, buffersrc, "in",
+                args, nullptr, filter_graph.get());
+            if (ret < 0) {
+                logger->error("Cannot create hardware graph filter buffer source");
+                return -1;
+            }
+            // 2. 创建 buffer sink
+            const AVFilter* buffersink = avfilter_get_by_name("buffersink");
+            ret = avfilter_graph_create_filter(&buffersink_ctx, buffersink, "out",
+                nullptr, nullptr, filter_graph.get());
+            if (ret < 0) {
+                logger->error("Cannot create hardware graph filter buffer sink");
+                return -1;
+            }
+            // 3. 构建滤镜链描述字符串
+            // 目标分辨率用 monitorInfo.width/height
+            char filter_desc[256];
+            snprintf(filter_desc, sizeof(filter_desc),
+                "scale_d3d11=w=%d:h=%d:format=nv12,hwdownload,format=nv12",
+                screenWid, screenHig);
+            // 4. 解析并连接滤镜链
+            AVFilterInOut* raw_outputs = avfilter_inout_alloc();
+            AVFilterInOut* raw_inputs = avfilter_inout_alloc();
+            SP_AVFilterInOut outputs{raw_outputs};
+            SP_AVFilterInOut inputs{raw_inputs};
+            outputs->name = av_strdup("in");
+            outputs->filter_ctx = buffersrc_ctx;
+            outputs->pad_idx = 0;
+            outputs->next = nullptr;
+            inputs->name = av_strdup("out");
+            inputs->filter_ctx = buffersink_ctx;
+            inputs->pad_idx = 0;
+            inputs->next = nullptr;
+            ret = avfilter_graph_parse_ptr(filter_graph.get(), filter_desc,
+                &raw_inputs, &raw_outputs, nullptr);
+            if (ret < 0) {
+                logger->error("Cannot parse hardware graph filter ptr");
+                return -1;
+            }
+            // 5. 配置滤镜图
+            ret = avfilter_graph_config(filter_graph.get(), nullptr);
+            if (ret < 0) {
+                logger->error("Cannot config hardware graph filter");
+                return -1;
+            }
+        }
+
         SP_SwsContext swsctx{nullptr};
         {
             SwsContext *raw = sws_getContext(
-                width,height,codecctx->pix_fmt,
+                width,height,hardware?AV_PIX_FMT_NV12:codecctx->pix_fmt,
                 screenWid,screenHig,AV_PIX_FMT_RGB24,
-                SWS_BICUBIC,nullptr,nullptr,nullptr);
+                SWS_FAST_BILINEAR,nullptr,nullptr,nullptr);
             if(!raw){
                 logger->error("Error while calling sws_getContext() to path {}",path);
                 return -1;
@@ -122,6 +213,11 @@ namespace VideoDecoder {
         SP_AVFrame rgb_frame{av_frame_alloc()};
         if(!rgb_frame.get()){
             logger->error("Error while allocating rgb frame to path {}",path);
+            return -1;
+        }
+        SP_AVFrame sv_frame{av_frame_alloc()};// For hardware
+        if(!sv_frame.get()){
+            logger->error("[hardware]Error while allocating sv frame to path {}",path);
             return -1;
         }
         int num_bytes = av_image_get_buffer_size(AV_PIX_FMT_RGB24,screenWid,screenHig,1);
@@ -145,9 +241,24 @@ namespace VideoDecoder {
             logger->error("Error while allocating avpacket");
             return -1;
         }
-        result.reset(new DecoderContext(
-            ctx,codecctx,swsctx,frame,rgb_frame,pkt,buffer,video_stream_id,num_bytes
-        ));
+        if(hardware){
+            result.reset(new HardwareDecoderContext(
+                hardware,enable_hardware_scale,
+                ctx,codecctx,swsctx,
+                frame,rgb_frame,sv_frame,
+                pkt,buffer,
+                filter_graph,buffersrc_ctx,buffersink_ctx,
+                video_stream_id,num_bytes
+            ));
+        }else{
+            result.reset(new SoftwareDecoderContext(
+                hardware,
+                ctx,codecctx,swsctx,
+                frame,rgb_frame,
+                pkt,buffer,
+                video_stream_id,num_bytes
+            ));
+        }
         logger->info("Video {} Loaded",path);
         return 5;
     }

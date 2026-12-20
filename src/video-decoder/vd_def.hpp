@@ -11,6 +11,10 @@ extern "C"{
     #include <libavutil/frame.h>
     #include <libavutil/mem.h>
     #include <libswscale/swscale.h>
+    #include <libavutil/buffer.h>
+    #include <libavfilter/avfilter.h>
+    #include <libavfilter/buffersrc.h>
+    #include <libavfilter/buffersink.h>
 }
 
 namespace VideoDecoder {
@@ -63,4 +67,20 @@ namespace VideoDecoder {
         }
     };
     using SP_AVPacketPtr = std::unique_ptr<AVPacket,AVPacketDeleter>;
+    struct AVFilterGraphDeleter{
+        void operator()(AVFilterGraph *ptr){
+            if(ptr == nullptr)return;
+            avfilter_graph_free(&ptr);
+            ptr = nullptr;
+        }
+    };
+    using SP_AVFilterGraph = std::unique_ptr<AVFilterGraph,AVFilterGraphDeleter>;
+    struct AVFilterInOutDeleter{
+        void operator()(AVFilterInOut *ptr){
+            if(ptr == nullptr)return;
+            avfilter_inout_free(&ptr);
+            ptr = nullptr;
+        }
+    };
+    using SP_AVFilterInOut = std::unique_ptr<AVFilterInOut>;
 }

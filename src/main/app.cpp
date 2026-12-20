@@ -32,7 +32,8 @@ namespace DynamicBg {
                 // hd.decoder->getTarget(hd.decoded_buffer);
                 hd.playing = true;
                 hd.now_frame = 0;
-                logger->info("Successfully set the target {}",video_path);
+                // hd.frame_delay *= 0.9;
+                logger->info("Successfully set the target {} (hardware={})",video_path,hd.decoder->hardware);
             }
         }
     }
@@ -89,7 +90,10 @@ namespace DynamicBg {
 
         computeCfg();
 
-        hd_thread = std::thread{[this](){this->hd.threadMainLoop();}};
+        hd_thread = std::thread{[this](){
+            while(!this->loop_entered){};
+            this->hd.threadMainLoop();
+        }};
 
         // std::clog << "what";
         return 0;

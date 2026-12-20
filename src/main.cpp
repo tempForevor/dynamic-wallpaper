@@ -8,6 +8,8 @@
 #include <spdlog/spdlog.h>
 
 #include <windows.h>
+#include <timeapi.h>
+#pragma comment(lib, "winmm.lib")
 
 #undef max
 #undef min
@@ -15,6 +17,10 @@
 int main(int argc, char **argv) {
     #ifdef WIN32
         SetConsoleOutputCP(CP_UTF8);
+        timeBeginPeriod(1);
+        SIZE_T minWS = 160ULL * 1024 * 1024;
+        SIZE_T maxWS = 256ULL * 1024 * 1024;
+        SetProcessWorkingSetSize(GetCurrentProcess(), minWS, maxWS);
     #endif
     // CenterLogger::globalInit();
     auto main_logger = CenterLogger::getLogger("Main");

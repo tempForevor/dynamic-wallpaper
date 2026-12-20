@@ -4,12 +4,30 @@
 #include <functional>
 #include <thread>
 
+#define _bg_UNSAFE_TIMER
+
+#ifdef _bg_UNSAFE_TIMER
+    #include <windows.h>
+
+    #undef max
+    #undef min
+#endif
+
 namespace WinPerf{
     class SampleTimer{
         public:
             using Clock = std::chrono::steady_clock;
-            // TickStamp 对应为 毫秒
-            using TickStamp = std::chrono::milliseconds;
+            // TickStamp 对应为 微秒
+            using TickStamp = std::chrono::microseconds;
+            static TickStamp getTickFromSecond(double second){
+                return TickStamp((long long)(second * 1000LL * 1000LL));
+            }
+            static TickStamp getTickFromMilisecond(double milisecond){
+                return TickStamp((long long)(milisecond * 1000LL));
+            }
+            static long long getUsFromTick(TickStamp tick){
+                return tick.count();
+            }
         private:
             Clock::time_point start_time;
         public:
@@ -29,6 +47,10 @@ namespace WinPerf{
                 return (interval - timeDuration());
             }
 
+            std::chrono::time_point<Clock> getTarget(TickStamp interval){
+                return start_time + interval;
+            }
+
             void updateTime(){
                 start_time = Clock::now();
             }
@@ -42,7 +64,7 @@ namespace WinPerf{
 
             void threadWait(TickStamp interval){
                 if(!isTimeOut(interval)){
-                    std::this_thread::sleep_for(timeLeft(interval));
+                    std::this_thread::sleep_until(getTarget(interval));
                 }
                 updateTime();
             }
@@ -79,4 +101,32 @@ namespace WinPerf{
                 interval = v_interval;
             }
     };
+
+    // Unsafe
+
+    #ifdef _bg_UNSAFE_TIMER
+        class UsTimer
+        {
+        private:
+            LARGE_INTEGER _freq;
+            LARGE_INTEGER _start;
+            LARGE_INTEGER _stop;
+        public:
+            UsTimer(){
+                QueryPerformanceFrequency(&_freq);
+            }
+            inline void start(){
+                QueryPerformanceCounter(&_start);
+            }
+            inline void flag(){
+                QueryPerformanceCounter(&_stop);
+            }
+            inline double elapse(){
+                return 1e3*(_stop.QuadPart - _start.QuadPart) / _freq.QuadPart;
+            }
+            inline long long ticks(){
+                return _stop.QuadPart - _start.QuadPart;
+            }
+        };
+    #endif
 }

@@ -25,12 +25,13 @@ namespace DynamicBg {
 
             ImGui::Text("Now bg frame : %d",bg_frame_cache);
             ImGui::Text("Now bg frame delay : %.3f (%.1f fps)",hd.frame_delay,1.0/hd.frame_delay);
-            ImGui::Text("Now bg fps : %.1f",double(bg_frame_delta) * 1000.0f /io.Framerate);
+            ImGui::Text("Now bg interval : %lld",hd.getInterval().count());
+            ImGui::Text("Now bg fps scale : %d",hd.getFpsScale());
             ImGui::Text("Decoded buffer address : %llu",uint64_t(hd.raw_video_buffer_pointer));
             if(hd.occluded){
                 ImGui::Text("Occluded,will sleep for %lld ms at main thread...",hd.interval.count());
             }else{
-                ImGui::NewLine();
+                ImGui::Text("Real bg interval : %lld",hd.real_interval.load());
             }
             ImGui::NewLine();
             ImGui::Text("中文测试");

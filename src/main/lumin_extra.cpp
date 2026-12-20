@@ -5,6 +5,9 @@
 
 #include "lumin_extra.hpp"
 
+// #include <chrono>
+#include <algorithm>
+// #include <cmath>
 #include <glad/gl.h>
 // #include <iostream>
 #include <mutex>
@@ -54,8 +57,8 @@ namespace DynamicBg {
         // Retrieve the handle for the GLFW-created window and configure it with lumin.
         HWND hwnd = glfwGetWin32Window(window);
         lumin::ConfigureWallpaperWindow(hwnd, monitorInfo);
-        // Enable vsync. (caps fps to monitor refresh rate)
-        glfwSwapInterval(1);
+        // Enable/Disabled vsync. (caps fps to monitor refresh rate)
+        glfwSwapInterval(0);
         hd_logger->info("Successfully created bg window");
 
         // Create Video Player Dependencies
@@ -102,14 +105,27 @@ namespace DynamicBg {
             return -1;
         }
         hd_logger->info("Successfully loaded bg shader");
+
+        ustimer.start();
+
         return 0;
     }
     WinPerf::SampleTimer::TickStamp LuminHandler::getInterval(){
         if(occluded)return interval;
-        return WinPerf::SampleTimer::TickStamp{(long long)(frame_delay*1000)};
+        return std::max(min_interval,WinPerf::SampleTimer::getTickFromSecond(frame_delay));    
+    }
+    int LuminHandler::getFpsScale(){
+        return 1;
+        // return std::max(1,int(std::ceil(getInterval().count() * double(1.0) / WinPerf::SampleTimer::getTickFromSecond(frame_delay).count() )));
     }
     void LuminHandler::mainLoop(){
         dis_timer.threadWait(getInterval());
+        // while(ustimer.ticks() > WinPerf::SampleTimer::getUsFromTick(getInterval())){
+        //     ustimer.flag();
+        // }ustimer.start();
+
+        real_interval = real_interval_checker.timeDuration().count();
+        real_interval_checker.updateTime();
         occluded = false;
         // glfwPollEvents();
         // Update the mouse state of the replacement api.
@@ -137,7 +153,9 @@ namespace DynamicBg {
         if(playing){
             std::lock_guard<std::mutex> temp_guard(decoder_mutex);
             now_frame.fetch_add(1);
-            decoder->decodeFrame(&raw_video_buffer_pointer);
+            for(int i=1;i<=getFpsScale();i++){
+                decoder->decodeFrame(&raw_video_buffer_pointer,(i>1));
+            }
             if(raw_video_buffer_pointer != nullptr){
                 glBindTexture(GL_TEXTURE_2D, *textureId);
                 glPixelStorei(GL_UNPACK_ALIGNMENT, 1);

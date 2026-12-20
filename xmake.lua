@@ -1,4 +1,5 @@
 set_encodings("utf-8")
+set_runtimes("MT")
 
 add_rules("mode.debug", "mode.release")
 

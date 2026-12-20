@@ -24,10 +24,14 @@ namespace DynamicBg {
         public:
             std::shared_ptr<spdlog::logger> hd_logger = CenterLogger::getLogger("LuminBgExtra");
             std::atomic<bool> should_exit = false;
+            std::atomic<long long> real_interval = 0;
+            WinPerf::UsTimer ustimer;
+            WinPerf::SampleTimer::TickStamp min_interval = WinPerf::SampleTimer::getTickFromSecond(0.033);
 
             bool has_cleaned = false;
             WinPerf::SampleTimer dis_timer;
-            WinPerf::SampleTimer::TickStamp interval{100};
+            WinPerf::SampleTimer real_interval_checker;
+            WinPerf::SampleTimer::TickStamp interval = WinPerf::SampleTimer::getTickFromMilisecond(100.0);
             std::atomic<bool> occluded = false;
             VideoDecoder::OpenGlHelper::SP_GLProgram shaderId{};
             VideoDecoder::OpenGlHelper::SP_GLTexture textureId{};
@@ -56,6 +60,7 @@ namespace DynamicBg {
             GLuint raw_init[16];
         public:
             WinPerf::SampleTimer::TickStamp getInterval();
+            int getFpsScale();
             void cleanup();
             int init();
             void mainLoop();
