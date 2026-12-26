@@ -48,6 +48,7 @@ target("dynamic-wallpaper")
     add_deps("video-decoder","win-perf", "lumin_headers","center_logger")
     if is_plat("windows") then 
         add_files("src/LuminWallpaper-main/src/platform/windows/*.cpp")
+        add_syslinks("advapi32")
     end
     if is_plat("linux") then
         add_files("src/LuminWallpaper-main/src/platform/linux/*.cpp")

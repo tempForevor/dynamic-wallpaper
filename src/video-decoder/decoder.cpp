@@ -96,14 +96,14 @@ namespace VideoDecoder {
         SP_AVFilterGraph filter_graph{nullptr};
         AVFilterContext* buffersrc_ctx = nullptr;
         AVFilterContext* buffersink_ctx = nullptr;
+        
+        AVBufferRef* hw_device_ctx{nullptr};
         if(enable_hardware){
-            AVBufferRef* hw_device_ctx{nullptr};
             if(av_hwdevice_ctx_create(&hw_device_ctx, AV_HWDEVICE_TYPE_D3D11VA, nullptr, nullptr, 0) < 0){
-                spdlog::error("D3D11VA device creation failed, fallback to software");
+                logger->error("D3D11VA device creation failed, fallback to software");
             }else{
                 hardware = true;
                 codecctx->hw_device_ctx = av_buffer_ref(hw_device_ctx);
-                av_buffer_unref(&hw_device_ctx);
                 codecctx->get_format = get_hw_format;
             }
         }
@@ -112,6 +112,33 @@ namespace VideoDecoder {
             logger->error("Error while calling avcodec_parameters_to_context() to path {}",path);
             return -1;
         }
+
+        bool overwrite_scale = false;
+        if(hardware)do{
+            AVBufferRef* hw_frames_ref = av_hwframe_ctx_alloc(hw_device_ctx);
+            if(hw_frames_ref == NULL){
+                logger->error("D3D11VA hwframe creation failed, fallback to normal scale.");
+                break;
+            }
+            AVHWFramesContext* frames_ctx = (AVHWFramesContext*)hw_frames_ref->data;
+            frames_ctx->format = AV_PIX_FMT_D3D11;
+            frames_ctx->sw_format = AV_PIX_FMT_NV12;  // D3D11VA 通常用 NV12
+            frames_ctx->width = screenWid;   // 目标宽度（半分辨率）
+            frames_ctx->height = screenHig;  // 目标高度
+            frames_ctx->initial_pool_size = 20; // 表面池大小，按需调整
+            // 3. 初始化 frames_ctx
+            if(av_hwframe_ctx_init(hw_frames_ref) < 0){
+                logger->error("D3D11VA hwframe ctx creation failed, fallback to normal scale.");
+                av_buffer_unref(&hw_frames_ref);
+                break;
+            }
+            // 4. 赋给 codecctx
+            codecctx->hw_frames_ctx = av_buffer_ref(hw_frames_ref);
+            av_buffer_unref(&hw_frames_ref);
+            overwrite_scale = true;
+        }while(0);
+        av_buffer_unref(&hw_device_ctx);
+
         if(avcodec_open2(codecctx.get(), codec, nullptr) < 0){
             logger->error("Error while calling avcodec_open2() to path {}",path);
             return -1;
@@ -124,6 +151,11 @@ namespace VideoDecoder {
         delay = frame_delay;
         int width = codecctx->width;
         int height = codecctx->height;
+        if(overwrite_scale){
+            width = screenWid;
+            height = screenHig;
+        }
+
         if (width % 2 != 0) width++;
         if (height % 2 != 0) height++;
         // std::clog << "File at " << path << " has properties : " << std::endl;
