@@ -2,6 +2,7 @@
 #include "center_logger.hpp"
 #include "main/app.hpp"
 #include <fstream>
+#include <ios>
 #include <locale>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
@@ -48,7 +49,12 @@ int main(int argc, char **argv) {
     main_logger->info("Hello world!");
     main_logger->warn("{}\n{}",
         "This program will automatically set preferred gpu to integrated gpu(only impact this program itself).",
-        "So you need to restart the program if you use it for the first time.");
+        "So the program will restart if you use it for the first time.");
+    if(!std::filesystem::exists("./reg_flag.flag_cache")){
+        std::ofstream ftest("./reg_flag.flag_cache",std::ios_base::ate);
+        ftest.close();
+        return 1;
+    }
 
     std::fstream f{"./config.json"};
     nlohmann::json cfg;
