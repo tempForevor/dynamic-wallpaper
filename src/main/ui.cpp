@@ -29,12 +29,11 @@ namespace DynamicBg {
             ImGui::Text("Now bg fps scale : %d",hd.getFpsScale());
             ImGui::Text("Decoded buffer address : %llu",uint64_t(hd.raw_video_buffer_pointer));
             if(hd.occluded){
-                ImGui::Text("Occluded,will sleep for %lld ms at main thread...",hd.interval.count());
+                ImGui::Text("Occluded,will sleep for %lld ms at wallpaper thread...",hd.interval.count());
             }else{
                 ImGui::Text("Real bg interval : %lld",hd.real_interval.load());
             }
             ImGui::NewLine();
-            ImGui::Text("中文测试");
             ImGui::Separator();
             ImGui::TextColored(ImVec4(0.75,0.75,0.95,1.0), "Dynamic Background");
             if(ImGui::BeginItemTooltip()){

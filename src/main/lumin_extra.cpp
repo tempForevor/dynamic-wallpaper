@@ -50,6 +50,7 @@ namespace DynamicBg {
             return -1;
         }
         glfwMakeContextCurrent(window);
+        glfwHideWindow(window);
         if (!gladLoadGL(glfwGetProcAddress)) {
             hd_logger->error("Failed to initialize GLAD");
             return -1;
@@ -105,8 +106,11 @@ namespace DynamicBg {
             return -1;
         }
         hd_logger->info("Successfully loaded bg shader");
+        
+        glfwShowWindow(window);
+        glfwMakeContextCurrent(nullptr);
 
-        ustimer.start();
+        // ustimer.start();
 
         return 0;
     }
@@ -122,14 +126,15 @@ namespace DynamicBg {
         dis_timer.threadWait(getInterval());
         // while(ustimer.ticks() > WinPerf::SampleTimer::getUsFromTick(getInterval())){
         //     ustimer.flag();
-        // }ustimer.start();
+        // }
+        // ustimer.start();
 
         real_interval = real_interval_checker.timeDuration().count();
         real_interval_checker.updateTime();
         occluded = false;
         // glfwPollEvents();
         // Update the mouse state of the replacement api.
-        // lumin::UpdateMouseState();
+        lumin::UpdateMouseState();
         // Skip rendering if the wallpaper is occluded more than 95%.
         if (lumin::IsMonitorOccluded(monitorInfo, 0.95)) {
             occluded = true;
@@ -167,7 +172,7 @@ namespace DynamicBg {
                     return;
                 }
             }
-        }
+        }had_draw = true;
         glUseProgram(*shaderId);
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, *textureId);

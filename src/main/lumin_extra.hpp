@@ -32,7 +32,11 @@ namespace DynamicBg {
             WinPerf::SampleTimer dis_timer;
             WinPerf::SampleTimer real_interval_checker;
             WinPerf::SampleTimer::TickStamp interval = WinPerf::SampleTimer::getTickFromMilisecond(100.0);
-            std::atomic<bool> occluded = false;
+            std::atomic<bool> occluded = true;
+            // I have no choice... ?
+            bool startup_wait = false;
+            WinPerf::SampleTimer startup_timer;
+            WinPerf::SampleTimer::TickStamp startup_wait_interval = WinPerf::SampleTimer::getTickFromSecond(0.1223);
             VideoDecoder::OpenGlHelper::SP_GLProgram shaderId{};
             VideoDecoder::OpenGlHelper::SP_GLTexture textureId{};
             VideoDecoder::OpenGlHelper::SP_GLBuffer vbo{};
@@ -52,6 +56,7 @@ namespace DynamicBg {
                 double frame_delay = 1.0;
                 uint8_t *raw_video_buffer_pointer = nullptr;
                 std::atomic<int> now_frame = 0;
+                bool had_draw = false;
                 std::atomic<bool> playing = false;
             GLFWwindow *window;
             // From Application
@@ -65,6 +70,10 @@ namespace DynamicBg {
             int init();
             void mainLoop();
             void threadMainLoop(){
+                // glfwMakeContextCurrent(window);
+                dis_timer.updateTime();
+                startup_timer.updateTime();
+                real_interval_checker.updateTime();
                 while(!should_exit){
                     mainLoop();
                 }

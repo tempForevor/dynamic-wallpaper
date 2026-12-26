@@ -89,12 +89,12 @@ namespace DynamicBg {
         }
 
         computeCfg();
+        glfwMakeContextCurrent(control);
 
         hd_thread = std::thread{[this](){
             while(!this->loop_entered){};
             this->hd.threadMainLoop();
         }};
-
         // std::clog << "what";
         return 0;
     }

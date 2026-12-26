@@ -1,3 +1,4 @@
+// #include <winuser.h>
 #ifdef _WIN32
 
 #define UNICODE
@@ -211,6 +212,8 @@ namespace lumin
 			return;
 		}
 
+		DwmFlush();
+
 		if (g_isPre24H2) {
 			// Reparent the window to the custom WorkerW window.
 			// This attaches the window as a child of your WorkerW,
@@ -223,6 +226,11 @@ namespace lumin
 			style &= ~(WS_OVERLAPPEDWINDOW); // Remove common overlapped window styles.
 			style |= WS_CHILD; // Make it a child window.
 			SetWindowLongPtr(g_engineWindowHandle, GWL_STYLE, style);
+
+			LONG_PTR exStyle = GetWindowLongPtr(g_engineWindowHandle, GWL_EXSTYLE);
+			exStyle |= WS_EX_LAYERED | WS_EX_NOACTIVATE;
+			SetWindowLongPtr(g_engineWindowHandle, GWL_EXSTYLE, exStyle);
+			SetLayeredWindowAttributes(g_engineWindowHandle, 0, 255, LWA_ALPHA);
 		}
 		else {
 			// Prepare the engine window to be a layered child of Progman
@@ -257,17 +265,25 @@ namespace lumin
 
 		// Resize/reposition the engine window to match its new parent.
 		// g_progmanWindowHandle spans the entire virtual desktop in modern builds
+		// std::clog << "is_Pre24H2:"<<g_isPre24H2 << std::endl; 
 		SetWindowPos(
 			g_engineWindowHandle,
 			NULL,
 			monitor.x,
 			monitor.y,
-			monitor.width,
-			monitor.height,
+			monitor.width - 1,
+			monitor.height - 1,
 			SWP_NOZORDER | SWP_NOACTIVATE
 		);
 
+		DwmFlush();
+
 		RedrawWindow(g_engineWindowHandle, NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW);
+
+		PostMessage(g_shellViewWindowHandle ? g_shellViewWindowHandle : g_progmanWindowHandle,
+    	WM_LBUTTONDOWN, 0, MAKELPARAM(0, 0));
+
+		DwmFlush();
 	}
 
 	struct FullscreenOcclusionData

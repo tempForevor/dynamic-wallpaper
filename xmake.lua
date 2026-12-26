@@ -39,6 +39,13 @@ target("center_logger")
     add_headerfiles("src/center_logger/*.hpp")
 
 target("dynamic-wallpaper")
+    -- if is_arch("x64") then
+    --     add_defines("_AMD64_=1")
+    -- elseif is_arch("x86") then
+    --     add_defines("_X86_=1")
+    -- elseif is_arch("arm64") then
+    --     add_defines("_M_ARM64=1", "_ARM64_=1")
+    -- end
     set_toolchains("clang")
     set_license("GPL-3.0")
     set_languages("c++20")

@@ -30,6 +30,7 @@ namespace DynamicBg{
             virtual int cleanup() = 0;
         public:
             void FinalCleanUp(){
+                loop_entered = true;
                 if(has_cleaned)return;
                 has_cleaned = true;
                 int res = cleanup();
@@ -77,13 +78,13 @@ namespace DynamicBg{
             int bg_frame_cache = 0;
             nlohmann::json cfg;
             DynamicBgApp(nlohmann::json v_cfg):cfg(v_cfg),Application(){}
+            void triggerLoadVideo();
         protected:
             int init();
             int mainLoop(bool &flag_alert);
             void drawControl();
             int cleanup();
             void computeCfg();
-            void triggerLoadVideo();
     };
 
 }

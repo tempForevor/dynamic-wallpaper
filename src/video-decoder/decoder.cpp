@@ -5,6 +5,7 @@
 #include "vd_def.hpp"
 #include <cstdint>
 // #include <iostream>
+#include <filesystem>
 #include <memory>
 #include <spdlog/spdlog.h>
 
@@ -29,15 +30,7 @@ namespace VideoDecoder {
     // So we choose to return true permantally. XD
     // As ffmpeg will do the checks for us. XD
     bool file_exist(std::string path){
-        return true;
-        FILE* testFile = nullptr;
-        errno_t err = fopen_s(&testFile, path.c_str(), "rb");
-        if (err != 0 || !testFile) {
-            fclose(testFile);
-            return false;
-        }
-        fclose(testFile);
-        return true;
+        return std::filesystem::exists(path);
     }
     AVPixelFormat get_hw_format(AVCodecContext* ctx, const enum AVPixelFormat* pix_fmts) {
         for (const AVPixelFormat* p = pix_fmts; *p != -1; p++) {
